@@ -28,6 +28,7 @@ const LANGUAGE = {
   overlap: 1,           // seconds: the next clip starts this long before the current one ends
   minStep: 0.3,         // seconds between one clip starting and the next, at the very least: single
                         // consonants last about half a second, and would otherwise all start at once
+  wordPause: 0.4,       // seconds of quiet between one word's last sound and the next word's first
   wordLine: 48,         // characters per line of the typed words before they wrap
   wordLineTall: 22,     // the same on an upright screen, where long lines would make the words tiny
   wordTracking: 0,      // extra space after each character of the typed word, in em
@@ -45,8 +46,8 @@ const LANGUAGE = {
   // One list of cards per word: the IPA to show, and the clip that says it.
   decompose(text) {
     const plain = text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'").toLowerCase();
-    return (plain.match(/[a-z]+(?:'[a-z]+)*/g) ?? [])
-      .map((word) => pronounce(word).map((clip) => ({ glyph: IPA[clip], clip })))
+    return (plain.match(/[a-z]+(?:['-][a-z]+)*/g) ?? [])  // tongue-tied is one word, looked up as two
+      .map((word) => word.split('-').flatMap(pronounce).map((clip) => ({ glyph: IPA[clip], clip })))
       .filter((sounds) => sounds.length);
   },
 

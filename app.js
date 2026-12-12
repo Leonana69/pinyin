@@ -306,21 +306,48 @@ function dismiss(run) {
 
 /* ── Sequencing ──────────────────────────────────────── */
 
-// The cards a text becomes, cut to the limit.
+// The cards a text becomes, cut to the limit; opens marks the first of each word.
 function lettersOf(syllables) {
-  const letters = syllables.flat();
+  const letters = syllables.flatMap((word) => word.map((letter, i) => ({ ...letter, opens: i === 0 })));
   return letters.length > CONFIG.maxCards ? letters.slice(0, fullCount(CONFIG.maxCards)) : letters;
 }
 
-// When each card starts and ends, in seconds from the first.
-function timesOf(letters) {
+// When each card starts and ends, in seconds from the first. A pause between
+// words is counted from the last of one word's voice to the first of the next's,
+// as it is heard, not between clips, which open and close on a little silence.
+function timesOf(letters, sounds) {
   let when = 0;
-  return letters.map(({ clip }) => {
+  let quiet = 0;  // when every voice so far has finished
+  return letters.map(({ clip, opens }, i) => {
+    const voice = voiceOf(sounds.get(clip));
+    if (LANGUAGE.wordPause && opens && i) when = quiet + LANGUAGE.wordPause - voice.from;
     const start = when;
     const length = SHEETS.frames[clip] / SHEETS.fps;
+    quiet = Math.max(quiet, start + voice.to);
     when += Math.max(length - LANGUAGE.overlap, LANGUAGE.minStep);
     return { start, end: start + length };
   });
+}
+
+// Where the voice begins and ends in a sound, in seconds: the stretch that is
+// louder than a tenth of its loudest moment, measured in hundredths of a second.
+const voices = new WeakMap();
+
+function voiceOf(sound) {
+  if (!voices.has(sound)) {
+    const samples = sound.getChannelData(0);
+    const step = Math.round(sound.sampleRate / 100);
+    const levels = [];
+    for (let at = 0; at + step <= samples.length; at += step) {
+      let sum = 0;
+      for (let i = at; i < at + step; i += 1) sum += samples[i] ** 2;
+      levels.push(Math.sqrt(sum / step));
+    }
+    const floor = Math.max(...levels) / 10;
+    const loud = (level) => level > floor;
+    voices.set(sound, { from: levels.findIndex(loud) / 100, to: (levels.length - [...levels].reverse().findIndex(loud)) / 100 });
+  }
+  return voices.get(sound);
 }
 
 function showSilent(text) {
@@ -374,7 +401,7 @@ function perform(text) {
     const byLetter = new Map(needed.map((letter, i) => [letter, loaded[i]]));
 
     const zero = audio.currentTime + CONFIG.lead;
-    const times = timesOf(run.cards);
+    const times = timesOf(run.cards, new Map(needed.map((letter) => [letter, byLetter.get(letter)[1]])));
     run.cards.forEach((card, i) => {
       const [sheet, sound] = byLetter.get(card.clip);
       card.sheet = sheet;
@@ -415,7 +442,7 @@ async function exportSound(text) {
     return [clip, await decoder.decodeAudioData(await response.arrayBuffer())];
   })));
 
-  const times = timesOf(letters);
+  const times = timesOf(letters, decoded);
   const length = Math.max(...letters.map(({ clip }, i) => times[i].start + decoded.get(clip).duration));
   const mixer = new OfflineAudioContext(2, Math.ceil(length * CONFIG.exportRate), CONFIG.exportRate);
   letters.forEach(({ clip }, i) => {

@@ -15,6 +15,7 @@ const LANGUAGE = {
   overlap: 1,           // seconds: the next clip starts this long before the current one ends;
                         // a clip shorter than this overlaps for its whole length
   minStep: 0,           // seconds between one clip starting and the next, at the very least
+  wordPause: 0,         // seconds of quiet between words: none, the syllables run together
   wordLine: 32,         // characters per line of the typed word before it wraps
   wordLineTall: 20,     // the same on an upright screen, where long lines would make the word tiny
   wordTracking: 0.2,    // extra space after each character of the typed word, in em (20%)
