@@ -6,6 +6,7 @@
   <title>口 kǒu</title>
   <meta name="description" content="Type a Chinese word. A mouth spells it out, one pinyin letter at a time.">
   <meta name="theme-color" content="#ffffff">
+  <link rel="alternate" hreflang="en" href="en/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Crect x='8' y='8' width='16' height='16' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -23,6 +24,7 @@
              Info opens it in Chinese and English. -->
         <p class="mark"><button id="statement" type="button" title="自述 · Artist statement">述 <span>shù</span></button></p>
         <p><button id="info" class="info" type="button" aria-haspopup="dialog">Info</button></p>
+        <p><a class="info" href="en/" lang="en" hreflang="en" title="English">EN</a></p>
       </div>
       <p class="hint">输入汉字，按回车<br><span>Type Chinese, press Enter</span></p>
     </header>
@@ -44,7 +46,10 @@
         </nav>
         <p id="readout" class="readout" aria-live="polite"></p>
       </div>
-      <button id="go" class="go" type="submit">播放 <span>Play</span></button>
+      <div class="actions">
+        <button id="export" class="go" type="button" title="保存声音 · Save the sound as a WAV file">导出 <span>Export</span></button>
+        <button id="go" class="go" type="submit">播放 <span>Play</span></button>
+      </div>
     </footer>
   </form>
 
@@ -82,7 +87,8 @@
   <div id="stage" class="stage" aria-hidden="true"></div>
 
   <script src="vendor/pinyin-pro.js"></script>
-  <script src="assets/sheets/manifest.js"></script>
+  <script src="assets/zh/sheets/manifest.js"></script>
+  <script src="zh.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

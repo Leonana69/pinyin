@@ -3,7 +3,7 @@
 一个字，被一张张嘴拼读出来。\
 A word, spelled out by mouth after mouth.
 
-**[Pinyin](https://leonana69.github.io/pinyin/)**
+**[Pinyin](https://leonana69.github.io/pinyin/)** · **[English](https://leonana69.github.io/pinyin/en/)**
 
 This is a collaboration with [Mingge Zhong](https://art.yale.edu/people/students/mingge-zhong).
 
@@ -42,8 +42,29 @@ Type Chinese and press Enter. Each pinyin letter becomes a mouth, opening one af
 或者，选一个底部的成语。\
 Or choose one of the idioms along the bottom.
 
+点 **导出 Export**，把声音存成一个 WAV 文件。\
+Click **Export** to save the sound as a single WAV file.
+
 点 **述 shù**，听作品念出自己的自述；点 **Info**，读中英对照。\
 Click **述 shù** to hear the work speak its own statement; click **Info** to read it in Chinese and English.
 
 点 **口 kǒu**，回到开始。\
 Click **口 kǒu** to begin again.
+
+点 **EN** 进入英文版：输入英文，每个音标化作一张嘴。\
+Click **EN** for the English version: type English, and each sound of the International Phonetic Alphabet becomes a mouth.
+
+## Files
+
+| | |
+| --- | --- |
+| `index.html`, `zh.js` | the Chinese page, and how Hanzi become pinyin letters |
+| `en/index.html`, `en/en.js` | the English page, and how words become sounds |
+| `app.js`, `style.css` | shared by both |
+| `assets/zh/`, `assets/en/` | `footage/`, the trimmed clips; `sheets/` and `sound/`, built from them for the site |
+| `assets/en/words.txt` | pronunciations, built from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) |
+| `assets/archive/` | earlier footage, gifs and sounds the site no longer uses |
+| `tools/build-sheets.sh` | rebuilds `sheets/` and `sound/` after a clip changes: `tools/build-sheets.sh en` |
+| `tools/build-words.py` | rebuilds `words.txt` |
+
+The English clips are numbered as in `assets/en/footage/recording-list.docx`.

@@ -20,6 +20,15 @@
 
   --han: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif;
   --latin: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: var(--han);                /* the giant word, the marks and the example words */
+  --spelled: var(--latin);              /* the pinyin, or IPA */
+}
+
+/* On the English page a heavy serif stands where the Songti does, and the IPA is
+   set in the system's own font, which has all of its letters in one weight. */
+:root[lang="en"] {
+  --display: "Times New Roman", Times, "Liberation Serif", "Noto Serif", serif;
+  --spelled: system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -39,7 +48,7 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+:is(button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 .sr-only {
   position: absolute;
@@ -69,7 +78,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   color: var(--ink);
   caret-color: var(--flesh);
   text-align: center;
-  font-family: var(--han);
+  font-family: var(--display);
   font-weight: 900;
   letter-spacing: var(--word-tracking);
   line-height: var(--word-leading);
@@ -131,20 +140,20 @@ body:is([data-state="playing"], [data-state="rest"]) #word::selection {
   pointer-events: none;
 }
 
-.hud > *, .hud button { pointer-events: auto; }
+.hud > *, .hud :is(button, a) { pointer-events: auto; }
 
 .hud-top { top: 0; align-items: flex-start; }
 .hud-bottom { bottom: 0; align-items: flex-end; }
 
 .mark {
-  font-family: var(--han);
+  font-family: var(--display);
   font-size: clamp(20px, 2vw, 28px);
   font-weight: 900;
   line-height: 1;
 }
 
 .mark span {
-  font-family: var(--latin);
+  font-family: var(--spelled);
   font-size: .62em;
   font-weight: 400;
   letter-spacing: .02em;
@@ -158,8 +167,10 @@ body:is([data-state="playing"], [data-state="rest"]) #word::selection {
   gap: .5em clamp(16px, 1.8vw, 28px);
 }
 
-/* Info, small, after 述 shù. */
+/* Info, and the way to the other language, small, after 述 shù. */
 .info {
+  color: inherit;
+  text-decoration: none;
   border-bottom: 1px solid currentColor;
   font-size: clamp(13px, 1.05vw, 15px);
 }
@@ -182,7 +193,7 @@ body:is([data-state="playing"], [data-state="rest"]) #word::selection {
   gap: 2em 1.1em;
   height: calc(1.2em + 2px);  /* one row: the line and its underline */
   overflow: hidden;
-  font-family: var(--han);
+  font-family: var(--display);
   font-size: clamp(20px, 2.2vw, 30px);
   font-weight: 900;
   line-height: 1.2;
@@ -203,6 +214,7 @@ body:not([data-state="idle"]) .examples { display: none; }
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   overflow: hidden;
+  font-family: var(--spelled);
   font-size: clamp(24px, 3vw, 42px);
   font-weight: 500;
   letter-spacing: .01em;
@@ -229,8 +241,14 @@ body:not([data-state="idle"]) .examples { display: none; }
 [data-state="typing"] .readout i,
 [data-state="rest"] .readout i { color: var(--ink); }
 
-.go {
+.actions {
   flex: none;
+  display: flex;
+  gap: .6em;
+}
+
+.go {
+  text-align: center;
   padding: .55em .9em .6em;
   border: 2px solid var(--ink);
   background: var(--field);
@@ -243,9 +261,15 @@ body:not([data-state="idle"]) .examples { display: none; }
 
 .go span { opacity: .7; }
 .go:hover { background: var(--flesh); }
+.go:disabled { background: var(--field); opacity: .4; cursor: default; }
 
 /* Gone, not just invisible, so the example words can use its space. */
-[data-state="idle"] .go { display: none; }
+[data-state="idle"] .actions { display: none; }
+
+/* On a phone the two stand one above the other, leaving room for the pinyin. */
+@media (max-width: 560px) {
+  .actions { flex-direction: column; }
+}
 
 /* ── Read ────────────────────────────────────────────── */
 

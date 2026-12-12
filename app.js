@@ -1,36 +1,24 @@
 'use strict';
 
 /* 口 kǒu
-   A typed word becomes a grid of mouths, one per pinyin letter. Every card is
-   painted on a single canvas from a sheet holding all of its letter's frames,
+   A typed word becomes a grid of mouths: one per pinyin letter in Chinese, one
+   per sound in English. Both pages run this file; zh.js and en/en.js, loaded
+   before it, say how their language is spelled out and tuned. Every card is
+   painted on a single canvas from a sheet holding all of its clip's frames,
    and every sound is scheduled through Web Audio on one clock. Neither has a
    cap the way video players do (browsers stop at about 75 a page), so a
    sentence can run to hundreds of cards, and the overlaps land exactly. */
 
 const CONFIG = {
-  overlap: 1,           // seconds: the next clip starts this long before the current one ends;
-                        // a clip shorter than this overlaps for its whole length
   lead: 0.15,           // seconds from pressing Enter to the first sound, so nothing is scheduled late
   slideDuration: 0.75,  // seconds: the grid sliding away when the next word starts
   maxCards: 1000,       // longer text is cut where the board comes out a full rectangle
-  umlautClip: 'v',      // ü has no clip of its own; v is how pinyin keyboards type it
   sheetMemoryMB: 400,   // most memory a word's frames may take once unpacked; bigger frames step down to fit
-  sheetPath: (size, letter) => `assets/sheets/${size}/${letter}.jpg`,
-  soundPath: (letter) => `assets/sound/${letter}.m4a`,
-  labelFont: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-  wordLine: 32,         // characters per line of the typed word before it wraps
-  wordLineTall: 20,     // the same on an upright screen, where long lines would make the word tiny
-  wordTracking: 0.2,    // extra space after each character of the typed word, in em (20%)
+  sheetPath: (size, letter) => `${LANGUAGE.assets}/sheets/${size}/${letter}.jpg`,
+  soundPath: (letter) => `${LANGUAGE.assets}/sound/${letter}.m4a`,
   wordLeading: 1.2,     // line height of the typed word, against its size (20% more than solid)
+  exportRate: 44100,    // samples per second in an exported file, as the clips were recorded
   readoutOpen: 0.3,     // seconds for the pinyin line to slide open or shut
-
-  // Seconds into each clip where the mouth is most fully formed. With reduced
-  // motion, cards stop on this frame once the word is said instead of looping.
-  restFrames: {
-    a: 0.36, b: 0.4, c: 0.27, d: 0.4, e: 0.37, f: 0.4, g: 0.43, h: 0.14, i: 0.3,
-    j: 0.35, k: 0.9, l: 0.57, m: 0.54, n: 0.4, o: 0.36, p: 0.33, q: 0.64, r: 0.4,
-    s: 0.5, t: 0.44, u: 0.36, v: 0.63, w: 0.53, x: 0.6, y: 0.3, z: 0.5,
-  },
 };
 
 const body = document.body;
@@ -46,28 +34,14 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const SIZES = Object.keys(SHEETS.tiers).map(Number).sort((a, b) => a - b);  // frame widths on offer
 
 document.documentElement.style.setProperty('--slide', `${CONFIG.slideDuration}s`);
-document.documentElement.style.setProperty('--word-tracking', `${CONFIG.wordTracking}em`);
+document.documentElement.style.setProperty('--word-tracking', `${LANGUAGE.wordTracking}em`);
 document.documentElement.style.setProperty('--word-leading', CONFIG.wordLeading);
 
 const audio = new (window.AudioContext || window.webkitAudioContext)();
 let current = null; // the run on stage
+let ready = !LANGUAGE.ready;  // whether words can be spelled out yet: English waits for its dictionary
 
-/* ── Hanzi → letters ─────────────────────────────────── */
-
-function toLetter(glyph) {
-  const decomposed = glyph.normalize('NFD');
-  const base = decomposed[0].toLowerCase();
-  if (!/[a-z]/.test(base)) return null;
-  return { glyph, clip: decomposed.includes('̈') ? CONFIG.umlautClip : base };
-}
-
-function decompose(text) {
-  return pinyinPro.pinyin(text, { type: 'array' })
-    .map((syllable) => [...syllable].map(toLetter).filter(Boolean))
-    .filter((letters) => letters.length);
-}
-
-/* ── Pinyin line ─────────────────────────────────────── */
+/* ── The line of pinyin, or IPA ──────────────────────── */
 
 // One line, cut off with an ellipsis; hovering or clicking shows all of it.
 function renderReadout(syllables) {
@@ -89,7 +63,7 @@ function renderReadout(syllables) {
   return spans;
 }
 
-// Whether the pinyin runs past one line: measured with the lines laid out in full.
+// Whether it runs past one line: measured with the lines laid out in full.
 function markCut() {
   if (readout.dataset.open === 'true') return;
   readout.classList.add('open');
@@ -145,11 +119,18 @@ document.addEventListener('click', (event) => {
 const sheets = new Map();  // 'size/letter' → unpacked frame sheet
 const sounds = new Map();  // letter → decoded sound
 
-function fetchOk(url) {
-  return fetch(url).then((response) => {
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return response;
-  });
+// A sentence can ask for 80 files at once; a connection dropped among them gets another go.
+async function fetchOk(url, retries = 3) {
+  let response;
+  try {
+    response = await fetch(url);
+  } catch (error) {
+    if (!retries) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return fetchOk(url, retries - 1);
+  }
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
 }
 
 function cached(map, key, load) {
@@ -282,7 +263,7 @@ function paint(run) {
 
   g.clearRect(0, 0, cols * cellW, rows * cellH);
   g.imageSmoothingQuality = 'high';
-  g.font = `500 ${cellH * 0.11}px ${CONFIG.labelFont}`;
+  g.font = `500 ${cellH * 0.11}px ${LANGUAGE.labelFont}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#fff';
@@ -297,7 +278,7 @@ function paint(run) {
 
     const frames = SHEETS.frames[card.clip];
     let frame = Math.floor((now - card.start) * fps) % frames;
-    if (resting && reducedMotion.matches) frame = Math.min(frames - 1, Math.round(CONFIG.restFrames[card.clip] * fps));
+    if (resting && reducedMotion.matches) frame = Math.min(frames - 1, Math.round(LANGUAGE.restFrames[card.clip] * fps));
 
     // Inset by a pixel so smoothing never pulls in the edge of the neighbouring frame.
     const sx = (frame % sheetCols) * tileW + 1;
@@ -325,14 +306,39 @@ function dismiss(run) {
 
 /* ── Sequencing ──────────────────────────────────────── */
 
-function perform(text) {
-  const syllables = decompose(text);
-  let letters = syllables.flat();
-  if (letters.length > CONFIG.maxCards) letters = letters.slice(0, fullCount(CONFIG.maxCards));
+// The cards a text becomes, cut to the limit.
+function lettersOf(syllables) {
+  const letters = syllables.flat();
+  return letters.length > CONFIG.maxCards ? letters.slice(0, fullCount(CONFIG.maxCards)) : letters;
+}
 
+// When each card starts and ends, in seconds from the first.
+function timesOf(letters) {
+  let when = 0;
+  return letters.map(({ clip }) => {
+    const start = when;
+    const length = SHEETS.frames[clip] / SHEETS.fps;
+    when += Math.max(length - LANGUAGE.overlap, LANGUAGE.minStep);
+    return { start, end: start + length };
+  });
+}
+
+function showSilent(text) {
+  renderReadout([]);
+  if (text.trim()) showNote(LANGUAGE.notes.silent);
+}
+
+function perform(text) {
+  if (!ready) {
+    unlockAudio();  // while still inside the key press
+    LANGUAGE.ready.then(() => { if (input.value === text) perform(text); });
+    return;
+  }
+
+  const syllables = LANGUAGE.decompose(text);
+  const letters = lettersOf(syllables);
   if (!letters.length) {
-    renderReadout([]);
-    if (text.trim()) showNote('没有拼音 · No pinyin for this');
+    showSilent(text);
     return;
   }
 
@@ -367,29 +373,110 @@ function perform(text) {
     if (run.dead) return;
     const byLetter = new Map(needed.map((letter, i) => [letter, loaded[i]]));
 
-    let when = audio.currentTime + CONFIG.lead;
-    for (const card of run.cards) {
+    const zero = audio.currentTime + CONFIG.lead;
+    const times = timesOf(run.cards);
+    run.cards.forEach((card, i) => {
       const [sheet, sound] = byLetter.get(card.clip);
-      const length = SHEETS.frames[card.clip] / SHEETS.fps;
       card.sheet = sheet;
-      card.start = when;
-      card.end = when + length;
+      card.start = zero + times[i].start;
+      card.end = zero + times[i].end;
 
       const source = audio.createBufferSource();
       source.buffer = sound;
       source.connect(audio.destination);
-      source.start(when);
+      source.start(card.start);
       run.sources.push(source);
-
-      when += length - Math.min(CONFIG.overlap, length);
-    }
+    });
     run.end = Math.max(...run.cards.map((card) => card.end));
     paint(run);
   }, (error) => {
     console.error(error);
-    if (!run.dead) showNote('素材加载失败 · The letters couldn’t load');
+    if (!run.dead) showNote(LANGUAGE.notes.failed);
   });
 }
+
+/* ── Export ──────────────────────────────────────────── */
+
+// The whole text as one sound file, timed exactly as it plays. It is mixed faster
+// than real time and apart from what is playing, and always at the recordings' own
+// rate: the page's can drop to a phone call's when a headset is connected.
+async function exportSound(text) {
+  await LANGUAGE.ready;
+  const letters = lettersOf(LANGUAGE.decompose(text));
+  if (!letters.length) {
+    showSilent(text);
+    return;
+  }
+
+  const decoder = new OfflineAudioContext(2, 1, CONFIG.exportRate);
+  const needed = [...new Set(letters.map(({ clip }) => clip))];
+  const decoded = new Map(await Promise.all(needed.map(async (clip) => {
+    const response = await fetchOk(CONFIG.soundPath(clip));
+    return [clip, await decoder.decodeAudioData(await response.arrayBuffer())];
+  })));
+
+  const times = timesOf(letters);
+  const length = Math.max(...letters.map(({ clip }, i) => times[i].start + decoded.get(clip).duration));
+  const mixer = new OfflineAudioContext(2, Math.ceil(length * CONFIG.exportRate), CONFIG.exportRate);
+  letters.forEach(({ clip }, i) => {
+    const source = mixer.createBufferSource();
+    source.buffer = decoded.get(clip);
+    source.connect(mixer.destination);
+    source.start(times[i].start);
+  });
+  save(wavOf(await mixer.startRendering()), `${fileName(text)}.wav`);
+}
+
+// 16-bit WAV. Where voices pile up past full volume, the whole file is turned
+// down to fit rather than left to distort.
+function wavOf(sound) {
+  const channels = Array.from({ length: sound.numberOfChannels }, (_, n) => sound.getChannelData(n));
+  let peak = 1;
+  for (const samples of channels) for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+
+  const frameBytes = channels.length * 2;
+  const pcm = new Int16Array(sound.length * channels.length);
+  channels.forEach((samples, n) => {
+    for (let i = 0; i < samples.length; i += 1) pcm[i * channels.length + n] = Math.round(samples[i] / peak * 32767);
+  });
+
+  const header = new DataView(new ArrayBuffer(44));
+  const tag = (at, word) => [...word].forEach((c, i) => header.setUint8(at + i, c.charCodeAt(0)));
+  tag(0, 'RIFF'); header.setUint32(4, 36 + pcm.byteLength, true); tag(8, 'WAVE');
+  tag(12, 'fmt '); header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true); header.setUint16(22, channels.length, true);
+  header.setUint32(24, sound.sampleRate, true); header.setUint32(28, sound.sampleRate * frameBytes, true);
+  header.setUint16(32, frameBytes, true); header.setUint16(34, 16, true);
+  tag(36, 'data'); header.setUint32(40, pcm.byteLength, true);
+  return new Blob([header, pcm], { type: 'audio/wav' });
+}
+
+// Named after the text, without what file systems refuse.
+function fileName(text) {
+  const name = text.replace(/[\\/:*?"<>|\s]+/g, ' ').trim();
+  const short = [...name].slice(0, 40).join('').trim();
+  return (short.length < name.length ? `${short}…` : short).replace(/^\.+/, '') || 'sound';
+}
+
+function save(blob, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+const exportButton = document.getElementById('export');
+exportButton.addEventListener('click', async () => {
+  exportButton.disabled = true;  // one at a time
+  try {
+    await exportSound(input.value);
+  } catch (error) {
+    console.error(error);
+    showNote(LANGUAGE.notes.failed);
+  }
+  exportButton.disabled = false;
+});
 
 /* ── Input ───────────────────────────────────────────── */
 
@@ -399,30 +486,31 @@ function armForNextWord() {
   input.select();
 }
 
-// Hanzi are a full em wide, Latin about half, each plus the letter spacing.
-// The word wraps every 32 Hanzi (20 on an upright screen), and its size is
-// the largest at which those lines fit the screen.
+// The word wraps at wordLine characters (wordLineTall on an upright screen), and
+// its size is the largest at which those lines fit the screen.
 function fitText() {
-  const { wordTracking: gap } = CONFIG;
-  const wordLine = innerWidth >= innerHeight ? CONFIG.wordLine : CONFIG.wordLineTall;
-  const width = [...input.value].reduce((sum, c) => sum + (c.charCodeAt(0) > 0x2e7f ? 1 : 0.56) + gap, 0);
-  const line = wordLine * (1 + gap);
-  input.style.setProperty('--per-line', Math.max(1 + gap, Math.min(width, line) * 1.04) + gap);
-  input.style.setProperty('--lines', Math.max(1, Math.ceil(width / line)));
+  const wordLine = innerWidth >= innerHeight ? LANGUAGE.wordLine : LANGUAGE.wordLineTall;
+  const { perLine, lines } = LANGUAGE.fit(input.value, wordLine);
+  input.style.setProperty('--per-line', perLine);
+  input.style.setProperty('--lines', lines);
   input.style.height = '0px';
   input.style.height = `${input.scrollHeight}px`;  // punctuation can push a line over, so measure
+}
+
+function spellOut() {
+  renderReadout(ready ? LANGUAGE.decompose(input.value) : []);
 }
 
 function onType() {
   dismiss(current);
   current = null;
   fitText();
-  renderReadout(decompose(input.value));
+  spellOut();
   body.dataset.state = input.value ? 'typing' : 'idle';
 }
 
 input.addEventListener('input', () => {
-  if (input.value.includes('\n')) input.value = input.value.replace(/\n/g, '');  // pasted line breaks
+  if (input.value.includes('\n')) input.value = input.value.replace(/\n+/g, LANGUAGE.joiner);  // pasted line breaks
   onType();
 });
 
@@ -445,14 +533,15 @@ document.getElementById('home').addEventListener('click', () => {
   if (canHover.matches) input.focus();
 });
 
-/* ── 述 shù ──────────────────────────────────────────── */
+/* ── 述 shù, the statement ───────────────────────────── */
 
 // 述 shù plays the statement as the read page has it, paragraphs run together;
 // Info opens that page. The page's own 述 shù takes you back to the statement
 // playing: if it is already under way it simply carries on, otherwise it starts.
+// Each page plays it in its own language.
 const statementButton = document.getElementById('statement');
-statementButton.dataset.word = [...reader.querySelectorAll('[lang="zh-Hans"]')]
-  .map((paragraph) => paragraph.textContent.trim()).join('');
+statementButton.dataset.word = [...reader.querySelectorAll(`[lang="${document.documentElement.lang}"]`)]
+  .map((paragraph) => paragraph.textContent.trim()).join(LANGUAGE.joiner);
 
 document.getElementById('reader-play').addEventListener('click', () => {
   const playing = current && body.dataset.state === 'playing' && input.value === statementButton.dataset.word;
@@ -482,7 +571,7 @@ document.querySelectorAll('[data-word]').forEach((button) => {
 document.addEventListener('pointerup', (event) => {
   if (reader.open) return;  // leave selections on the read page alone
   if (current) armForNextWord();
-  else if (canHover.matches && !event.target.closest('button, .readout, textarea')) input.focus();
+  else if (canHover.matches && !event.target.closest('button, a, .readout, textarea')) input.focus();
 });
 
 window.addEventListener('resize', () => {
@@ -492,3 +581,9 @@ window.addEventListener('resize', () => {
 });
 
 fitText();
+
+// Anything typed while the dictionary was on its way is spelled out when it lands.
+LANGUAGE.ready?.then(() => {
+  ready = true;
+  if (body.dataset.state === 'typing') spellOut();
+});

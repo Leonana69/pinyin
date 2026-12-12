@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>mouth /maʊθ/</title>
+  <meta name="description" content="Type an English word. A mouth spells it out, one sound at a time.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="alternate" hreflang="zh-Hans" href="../">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Crect x='8' y='8' width='16' height='16' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="preload" href="../assets/en/words.txt" as="fetch" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body data-state="idle">
+
+  <form id="composer" autocomplete="off">
+    <label class="sr-only" for="word">Type English</label>
+    <textarea id="word" rows="1" placeholder="mouth"
+              enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></textarea>
+
+    <header class="hud hud-top">
+      <div class="intro">
+        <h1 class="mark"><button id="home" type="button" title="Start over">mouth <span>/maʊθ/</span></button></h1>
+        <!-- statement plays the artist statement, just as if it had been typed in;
+             Info opens it in English and Chinese. -->
+        <p class="mark"><button id="statement" type="button" title="Artist statement">statement <span>/steɪtmənt/</span></button></p>
+        <p><button id="info" class="info" type="button" aria-haspopup="dialog">Info</button></p>
+        <p><a class="info" href="../" lang="zh-Hans" hreflang="zh-Hans">中文</a></p>
+      </div>
+      <p class="hint">Type English, press Enter</p>
+    </header>
+
+    <footer class="hud hud-bottom">
+      <div class="left">
+        <nav class="examples" aria-label="Examples">
+          <button type="button" data-word="word of mouth">word of mouth</button>
+          <button type="button" data-word="tongue-tied">tongue-tied</button>
+          <button type="button" data-word="in one voice">in one voice</button>
+          <button type="button" data-word="mince words">mince words</button>
+          <button type="button" data-word="lip service">lip service</button>
+          <button type="button" data-word="hem and haw">hem and haw</button>
+          <button type="button" data-word="loud and clear">loud and clear</button>
+          <button type="button" data-word="lost for words">lost for words</button>
+          <button type="button" data-word="bite your tongue">bite your tongue</button>
+          <button type="button" data-word="save your breath">save your breath</button>
+          <button type="button" data-word="mum’s the word">mum’s the word</button>
+        </nav>
+        <p id="readout" class="readout" aria-live="polite"></p>
+      </div>
+      <div class="actions">
+        <button id="export" class="go" type="button" title="Save the sound as a WAV file">Export</button>
+        <button id="go" class="go" type="submit">Play</button>
+      </div>
+    </footer>
+  </form>
+
+  <!-- The statement to read, each paragraph beside its Chinese. app.js takes
+       the English from here for the statement button to play. -->
+  <dialog id="reader" class="reader" aria-labelledby="reader-title">
+    <header class="reader-head">
+      <h2 id="reader-title" class="mark"><button id="reader-play" type="button" title="Play">statement <span>/steɪtmənt/</span></button></h2>
+      <form method="dialog"><button class="close" type="submit">Close</button></form>
+    </header>
+    <div id="statement-text" class="reader-body" tabindex="-1" autofocus>
+      <div class="pair">
+        <p lang="en">Pinyin writes the sounds of Mandarin in Latin letters. Yet familiar letters do not mean familiar sounds.</p>
+        <p lang="zh-Hans">拼音通过拉丁字母转写普通话的声音。然而，熟悉的字母并不意味着熟悉的发音。</p>
+      </div>
+      <div class="pair">
+        <p lang="en">Language is often imagined as a bridge, and every bridge must leave something behind on the far shore. No language can wholly contain another. Letters cannot carry the whole of a sound, and translation cannot keep all the weight a word bears. Meaning flows, and meaning slips away.</p>
+        <p lang="zh-Hans">语言常被想象成一座桥梁，而每一座桥梁，都必然将某些事物遗落在彼岸。没有一种语言系统能够完整地容纳另一种。字母无法承载声音的全部，翻译也无法保留词语所负载的所有重量。意义在流动，也在流失。</p>
+      </div>
+      <div class="pair">
+        <p lang="en">This interactive site explores the unstable relationship between writing, sound, body and meaning. Moving between Chinese characters, pinyin, English and footage of mouths, the work gives form to the experience of a second-language speaker: a mouth learning one language while still remembering another. It repeats, hesitates, makes mistakes, always searching for its place between expression and understanding.</p>
+        <p lang="zh-Hans">这个交互式网站探索文字、发音、身体与意义之间不稳定的关系。通过汉字、拼音、英语与嘴部影像之间的转换，作品呈现第二语言使用者的经验：嘴巴在学习一种语言时，仍然记忆着另一种。它重复、迟疑、出错，在表达与理解之间不断寻找位置。</p>
+      </div>
+      <div class="pair">
+        <p lang="en">Drawing on Édouard Glissant’s idea of opacity, the project asks: must communication rest on complete understanding?</p>
+        <p lang="zh-Hans">借鉴爱德华·格里桑的“不透明性”理论，项目试图追问：交流是否必须以完整的理解为前提？</p>
+      </div>
+      <div class="pair">
+        <p lang="en">Perhaps language connects us not because everything becomes transparent, but precisely because of what can never be translated.</p>
+        <p lang="zh-Hans">或许，语言将我们连接，并非因为一切都变得透明，而恰恰是因为那些始终无法被翻译的部分。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="stage" class="stage" aria-hidden="true"></div>
+
+  <script src="../assets/en/sheets/manifest.js"></script>
+  <script src="en.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>
