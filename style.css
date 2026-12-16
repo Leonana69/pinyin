@@ -185,7 +185,7 @@ body:is([data-state="playing"], [data-state="rest"]) #word::selection {
 
 .left { min-width: 0; }
 
-/* Always one line: words that don't fit wrap onto a second row, which is cut
+/* Always one line, centred: words that don't fit wrap onto a second row, which is cut
    away, so a narrower screen shows fewer words, each one whole. */
 .examples {
   display: flex;
@@ -197,7 +197,11 @@ body:is([data-state="playing"], [data-state="rest"]) #word::selection {
   font-size: clamp(20px, 2.2vw, 30px);
   font-weight: 900;
   line-height: 1.2;
+  justify-content: center;
 }
+
+/* Alone at the bottom while idle, so it spans the row and the words sit centred. */
+[data-state="idle"] .left { flex: 1; }
 
 .examples button { border-bottom: 2px solid transparent; }
 

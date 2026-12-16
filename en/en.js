@@ -56,7 +56,7 @@ const LANGUAGE = {
   // Returns the width the text needs, in em, and how many lines it takes.
   fit(text, wordLine) {
     ruler.font = `700 100px ${getComputedStyle(document.documentElement).getPropertyValue('--display')}`;
-    const pieces = (text || 'mouth').split(/(?<=[\s-])/);
+    const pieces = (text || 'O').split(/(?<=[\s-])/);
     let best = null;
     for (const stretch of [1, 1.25, 1.5, 2, 2.5, 3]) {
       const shape = wrap(pieces, wordLine * stretch * 0.45);  // an average letter is 0.45 em
